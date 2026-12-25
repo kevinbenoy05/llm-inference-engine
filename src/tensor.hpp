@@ -22,8 +22,6 @@ namespace engine{
             std::vector<size_t> shape_; //list of size_t -> whole numbers 
             std::vector<size_t> strides_;
             std::vector<float> data_;
-
-
     };
 }
 
