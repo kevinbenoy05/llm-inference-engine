@@ -1,24 +1,36 @@
-12/22: Tensor Header
-1. Why is reshape basically free?
-Reshape is basically free because when you update the shape, the only thing that you would have to change is the shape array. Meaning when you change the shape, that means you change how many steps it takes to change each row and each dimension, right? And there's still an n number of dimensions and you'd only be changing the shapes, so you don't be adding or removing anything. So it is essentially free 
-Correction: The correction for the first one is the floats will never move in the memory because it's the same. That's why the floats will never move. The floats stay the same. It's the same array, so that will change. So that's essentially why it's free. This thing stays the same, but then the dimensions, the shape, and then the strides might change.
-2. In const float& at(const std::vector<size_t>& indices) const;, what does each const do?
-If you put it in the left, the caller makes the promise that it won't change what gets returned. And then if you have it in the parameter, that means the method won't change the list that you gave it. And then the end will mean that the method won't change anything in the class itself 
-3. Why does the class compute the strides instead of the caller?
-The class computes the strides because it's a data field in the class, and it should change when the shape changes as well. Rather than the caller having to manually call it, you might as well just have it done automatically 
-Correction: And for the third one, if the caller passed strides and it didn't match the shape, then that would be an error and it might mess up whatever things we're doing. So you'd have to do it in the caller so that it updates automatically
+# Learning Log
 
-Const position key: 
-const float& at(const std::vector<size_t>& indices) const;
-//  1                 2                               3
+## 12/22: Tensor header
 
-┌──────────────┬───────────────────────┬───────────────────────────────────────┐
-│     Spot     │ Who makes the promise │                Meaning                │
-├──────────────┼───────────────────────┼───────────────────────────────────────┤
-│ 1. Left      │ the caller            │ "I can't change what I get back"      │
-├──────────────┼───────────────────────┼───────────────────────────────────────┤
-│ 2. Parameter │ the method            │ "I won't change the list you gave me" │
-├──────────────┼───────────────────────┼───────────────────────────────────────┤
-│ 3. End       │ the method            │ "I won't change this tensor"          │
-└──────────────┴───────────────────────┴───────────────────────────────────────┘
-*/
+**1. Why is reshape basically free?**
+The floats never move in memory. It's the same array before and after. Only the shape and the strides change.
+
+**2. In `const float& at(const std::vector<size_t>& indices) const;`, what does each `const` do?**
+
+| Spot | Who makes the promise | Meaning |
+|---|---|---|
+| 1. Left | the caller | "I can't change what I get back" |
+| 2. Parameter | the method | "I won't change the list you gave me" |
+| 3. End | the method | "I won't change this tensor" |
+
+**3. Why does the class compute the strides instead of the caller?**
+If the caller passed strides that didn't match the shape, or forgot to update them after the shape changed, we'd get errors. So the class does it, and they update automatically.
+
+## 12/25: Tensor class finished (13/13 tests, ASan/UBSan clean)
+
+_Tidied by Claude from my answers during the session. Lines marked (review) are ones I missed at first._
+
+**1. How do you compute strides?**
+The last stride is 1. Every other stride is the next dimension's stride times the next dimension's size, so you fill them in from the back. `{5, 2, 3}` gives `{6, 3, 1}`: moving to the next page skips 2x3 = 6 floats.
+
+**2. `data_(data)` vs `data_(std::move(data))`?**
+The first makes a deep copy, which can be expensive. The second reassigns the pointer to `data_` without touching the floats.
+
+**3. What confused me: use-after-move.**
+After `std::move(shape)`, `shape` is empty in practice, so I have to use `shape_`. It still compiles, because a moved-from vector is a valid object. (review)
+
+**4. Why check each index instead of just the final offset?**
+For shape `{2, 3}`, `at({0, 3})` lands on slot 3, which is a real float but the wrong one. ASan can't catch it, because slot 3 is inside the buffer. (review)
+
+**5. Why did copy and move work without me writing any code?**
+Rule of Zero: the compiler generates them field by field, and `std::vector` manages its own memory. (review) With a raw `float*`, the copy would be shallow: both tensors point to the same memory, and it gets freed twice.

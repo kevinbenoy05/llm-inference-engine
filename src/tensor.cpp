@@ -3,7 +3,8 @@
 #include <utility>
 
 namespace engine {
-    std::vector<size_t> compute_strides(const std::vector<size_t>& shape){ //Check valid shape +Calculate strides
+    namespace{ //Do this so only tensor.cpp can use it. 
+        std::vector<size_t> compute_strides(const std::vector<size_t>& shape){ //Check valid shape +Calculate strides
         if (shape.empty()){ //check if shape_ is empty
                 throw std::invalid_argument("Shape is empty.");
             }
@@ -19,6 +20,8 @@ namespace engine {
         }
         return strides;
     }
+    }
+    
     Tensor::Tensor(std::vector<size_t> shape) // Tensor:: says which class this obj belongs to
         : shape_(std::move(shape)){ // Builds shape direectly into shape_
             strides_ = compute_strides(shape_);
@@ -49,5 +52,38 @@ namespace engine {
     const float* Tensor::data() const{
         return data_.data();
     }
-
+    float& Tensor::at(const std::vector<size_t>& indices){
+        if (indices.size() != shape_.size()){
+            throw std::invalid_argument("Number of indices must be the number of dimensions.");
+        }
+        size_t offset = 0;
+        for(size_t i = 0; i < shape_.size(); i++){
+             if (indices[i] >= shape_[i]){
+                throw std::out_of_range("An index is too big.");
+             }
+             offset += indices[i] * strides_[i];
+        }
+        return data_[offset];
+    }
+    const float& Tensor::at(const std::vector<size_t>& indices) const{
+        if (indices.size() != shape_.size()){
+            throw std::invalid_argument("Number of indices must be the number of dimensions.");
+        }
+        size_t offset = 0;
+        for(size_t i = 0; i < shape_.size(); i++){
+             if (indices[i] >= shape_[i]){
+                throw std::out_of_range("An index is too big.");
+             }
+             offset += indices[i] * strides_[i];
+        }
+        return data_[offset];
+    }
+    void Tensor::reshape(std::vector<size_t> shape){
+        std::vector<size_t> new_strides = compute_strides(shape);
+        if (shape[0] * new_strides[0] != data_.size()){
+            throw std::invalid_argument("The new shape needs a different number of floats");
+        }
+        shape_ = std::move(shape);
+        strides_ = std::move(new_strides);
+    }
 }
