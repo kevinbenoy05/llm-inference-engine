@@ -1,0 +1,39 @@
+"""Save correct answers from PyTorch so the C++ tests can compare against them.
+
+Run from the project root:  venv/bin/python scripts/dump_reference.py
+
+File format (little-endian): ndim (uint64), each dim (uint64), then the float32 data, row-major.
+"""
+from pathlib import Path
+
+import numpy as np
+import torch
+
+OUT = Path(__file__).parent.parent / "tests" / "reference"
+
+
+def save(name, tensor):
+    a = tensor.numpy().astype("<f4")
+    with open(OUT / f"{name}.bin", "wb") as f:
+        f.write(np.array([a.ndim, *a.shape], dtype="<u8").tobytes())
+        f.write(a.tobytes())  # tobytes() writes row-major by default
+    print(f"{name}: {list(a.shape)}")
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+torch.manual_seed(0)  # same random numbers every run
+
+a, b = torch.randn(3, 4), torch.randn(4, 5)
+save("matmul_a", a)
+save("matmul_b", b)
+save("matmul_out", a @ b)
+
+x = torch.randn(3, 8)
+save("x", x)
+save("softmax_out", torch.softmax(x, dim=-1))
+save("silu_out", torch.nn.functional.silu(x))
+
+# RMSNorm as Llama does it: divide each row by its root-mean-square, then scale.
+w = torch.randn(8)
+save("rmsnorm_weight", w)
+save("rmsnorm_out", x / torch.sqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5) * w)
