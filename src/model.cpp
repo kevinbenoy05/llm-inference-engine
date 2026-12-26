@@ -1,6 +1,9 @@
 #include "model.hpp"
+#include "tensor.hpp"
 #include <cstdint>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 namespace engine {
     namespace {
@@ -15,16 +18,44 @@ namespace engine {
             }
             return static_cast<size_t>(value);
         }
+        Tensor read_tensor(std::istream& in, std::vector<size_t> shape){
+            size_t n = 1;
+            for (size_t s:shape){
+                n *= s;
+            }
+            std::vector<float> data(n);
+            in.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(n * sizeof(float)));
+            if (!in){
+                throw std::runtime_error("Read failed");
+            }
+            return Tensor(std::move(shape), std::move(data));
+        }
+        std::vector<Tensor> read_layers(std::istream& in, size_t n_layers, std::vector<size_t> shape){
+            std::vector<Tensor> tensors;
+            for (size_t i = 0; i < n_layers; i++){
+                tensors.push_back(read_tensor(in, shape)); // add tensors 1 by one
+            }
+            return tensors;
+        }
     }
     Config read_config(std::istream& in){
-        Config out;
-        out.dim = read_int(in);
-        out.hidden_dim = read_int(in);
-        out.n_layers = read_int(in);
-        out.n_heads = read_int(in);
-        out.n_kv_heads = read_int(in);
-        out.vocab_size = read_int(in);
-        out.max_seq_len = read_int(in);
-        return out;
+        return Config{read_int(in), read_int(in), read_int(in), read_int(in), read_int(in), read_int(in), read_int(in)};
+    }
+    Weights read_weights(std::istream& in, const Config& config){
+        size_t head_size = config.dim / config.n_heads;
+        size_t n_layers = config.n_layers;
+        return Weights{
+        read_tensor(in, {config.vocab_size, config.dim}),                       // token_embedding
+        read_layers(in, n_layers, {config.dim}),                                // attention_norm
+        read_layers(in, n_layers, {config.n_heads * head_size, config.dim}),    // wq
+        read_layers(in, n_layers, {config.n_kv_heads * head_size, config.dim}), // wk
+        read_layers(in, n_layers, {config.n_kv_heads * head_size, config.dim}), // wv
+        read_layers(in, n_layers, {config.dim, config.n_heads * head_size}),    // wo
+        read_layers(in, n_layers, {config.dim}),                                // ffn_norm
+        read_layers(in, n_layers, {config.hidden_dim, config.dim}),             // w1
+        read_layers(in, n_layers, {config.dim, config.hidden_dim}),             // w2
+        read_layers(in, n_layers, {config.hidden_dim, config.dim}),             // w3
+        read_tensor(in, {config.dim}),                                          // final_norm
+    };
     }
 }
