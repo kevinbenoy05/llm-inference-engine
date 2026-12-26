@@ -3,3 +3,4 @@ CLAUDE.md
 build*/
 .vscode/
 venv/
+models/
