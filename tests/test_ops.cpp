@@ -6,6 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+
 using engine::Tensor;
 
 // ---------- SiLU ----------
@@ -51,4 +53,28 @@ TEST(Softmax, WorksOnOneAndThreeDimensions) {
                          Tensor({4}, {0.25f, 0.25f, 0.25f, 0.25f})));
     EXPECT_TRUE(allclose(engine::softmax(Tensor({2, 1, 2})),
                          Tensor({2, 1, 2}, {0.5f, 0.5f, 0.5f, 0.5f})));
+}
+
+// ---------- RMSNorm (over the last dimension) ----------
+
+TEST(RMSNorm, MatchesPyTorch) {
+    Tensor out = engine::rms_norm(load_reference("x"), load_reference("rmsnorm_weight"));
+    EXPECT_TRUE(allclose(out, load_reference("rmsnorm_out")));
+}
+
+TEST(RMSNorm, EachRowIsSeparate) {
+    // Row 1 is row 0 times 100. After normalizing, both rows should match.
+    Tensor out = engine::rms_norm(Tensor({2, 2}, {3, -4, 300, -400}), Tensor({2}, {1, 1}));
+    EXPECT_TRUE(allclose(out, Tensor({2, 2}, {0.848528f, -1.131371f, 0.848528f, -1.131371f})));
+}
+
+TEST(RMSNorm, ZeroRowIsNotNan) {
+    Tensor out = engine::rms_norm(Tensor({1, 3}), Tensor({3}, {1, 2, 3}));
+    EXPECT_TRUE(allclose(out, Tensor({1, 3})));
+}
+
+TEST(RMSNorm, WrongWeightSizeThrows) {
+    Tensor x({2, 4});
+    EXPECT_THROW(engine::rms_norm(x, Tensor({3})), std::invalid_argument);
+    EXPECT_THROW(engine::rms_norm(x, Tensor({5})), std::invalid_argument);
 }
