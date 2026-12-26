@@ -5,8 +5,9 @@ _Written Dec 20, 2026. Update when a checkpoint is missed._
 ## Status
 _Updated Dec 25, 2026_
 - **Task 1 (Tensor class): done.** 13/13 tests pass in the normal and ASan/UBSan builds.
-- **Task 2 (PyTorch reference harness + `allclose`): not started.** Next up.
-- **About 3 days behind:** both were due Dec 22, and the Dec 23–25 work (weights + first ops) hasn't started.
+- **Task 2 (PyTorch reference harness + `allclose`): done.** 21/21 tests pass in both builds.
+- **Next:** the ops (SiLU, softmax, RMSNorm, matmul), then loading the stories15M weights.
+- **About 3 days behind:** the Dec 23–25 work (weights + first ops) is just starting.
 
 ## Setup
 - **Machine:** Apple M5, 16 GB RAM, macOS → SIMD is **ARM NEON** (not AVX). Profiler is **Instruments** (no `perf` or valgrind on macOS).

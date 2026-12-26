@@ -20,6 +20,7 @@ endif()
 # ---- The engine itself (your code) ----
 add_library(engine_core
   src/tensor.cpp
+  src/ops.cpp
 )
 target_include_directories(engine_core PUBLIC src)
 # Strict warnings on YOUR code only. -Werror: a warning is a build failure.
@@ -38,7 +39,8 @@ enable_testing()
 add_executable(engine_tests
   tests/test_tensor.cpp
   tests/test_allclose.cpp
-  tests/allclose.cpp        # you write this one
+  tests/test_ops.cpp
+  tests/allclose.cpp
   tests/load_reference.cpp
 )
 target_link_libraries(engine_tests PRIVATE engine_core GTest::gtest_main)
