@@ -78,3 +78,31 @@ TEST(RMSNorm, WrongWeightSizeThrows) {
     EXPECT_THROW(engine::rms_norm(x, Tensor({3})), std::invalid_argument);
     EXPECT_THROW(engine::rms_norm(x, Tensor({5})), std::invalid_argument);
 }
+
+// ---------- matmul ----------
+
+TEST(MatMul, SmallExampleByHand) {
+    Tensor out = engine::matmul(Tensor({2, 2}, {1, 2, 3, 4}), Tensor({2, 2}, {5, 6, 7, 8}));
+    EXPECT_TRUE(allclose(out, Tensor({2, 2}, {19, 22, 43, 50})));
+}
+
+TEST(MatMul, MatchesPyTorch) {
+    // {3, 4} times {4, 5}. All sizes differ, so mixing up m, k and n shows up here.
+    Tensor out = engine::matmul(load_reference("matmul_a"), load_reference("matmul_b"));
+    EXPECT_TRUE(allclose(out, load_reference("matmul_out")));
+}
+
+TEST(MatMul, RowTimesColumnAndColumnTimesRow) {
+    Tensor row({1, 3}, {1, 2, 3});
+    Tensor col({3, 1}, {4, 5, 6});
+    EXPECT_TRUE(allclose(engine::matmul(row, col), Tensor({1, 1}, {32})));
+    EXPECT_TRUE(allclose(engine::matmul(col, row),
+                         Tensor({3, 3}, {4, 8, 12, 5, 10, 15, 6, 12, 18})));
+}
+
+TEST(MatMul, BadShapesThrow) {
+    EXPECT_THROW(engine::matmul(Tensor({2, 3}), Tensor({2, 3})), std::invalid_argument);
+    EXPECT_THROW(engine::matmul(Tensor({3}), Tensor({3, 2})), std::invalid_argument);
+    EXPECT_THROW(engine::matmul(Tensor({2, 3}), Tensor({3})), std::invalid_argument);
+    EXPECT_THROW(engine::matmul(Tensor({2, 3}), Tensor({1, 3, 2})), std::invalid_argument);
+}
