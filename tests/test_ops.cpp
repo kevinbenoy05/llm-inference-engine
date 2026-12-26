@@ -27,3 +27,28 @@ TEST(SiLU, HugeInputsAreNotNan) {
     Tensor out = engine::silu(Tensor({3}, {-100.0f, 0.0f, 100.0f}));
     EXPECT_TRUE(allclose(out, Tensor({3}, {0.0f, 0.0f, 100.0f})));
 }
+
+// ---------- softmax (over the last dimension) ----------
+
+TEST(Softmax, MatchesPyTorch) {
+    Tensor out = engine::softmax(load_reference("x"));  // shape {3, 8}: 3 separate rows
+    EXPECT_TRUE(allclose(out, load_reference("softmax_out")));
+}
+
+TEST(Softmax, EachRowIsSeparate) {
+    // Row 1 has much bigger scores. That must not affect row 0.
+    Tensor out = engine::softmax(Tensor({2, 2}, {0, 0, 50, 50}));
+    EXPECT_TRUE(allclose(out, Tensor({2, 2}, {0.5f, 0.5f, 0.5f, 0.5f})));
+}
+
+TEST(Softmax, HugeScoresAreNotNan) {
+    Tensor out = engine::softmax(Tensor({2, 2}, {1000, 1000, -1000, -1000}));
+    EXPECT_TRUE(allclose(out, Tensor({2, 2}, {0.5f, 0.5f, 0.5f, 0.5f})));
+}
+
+TEST(Softmax, WorksOnOneAndThreeDimensions) {
+    EXPECT_TRUE(allclose(engine::softmax(Tensor({4})),
+                         Tensor({4}, {0.25f, 0.25f, 0.25f, 0.25f})));
+    EXPECT_TRUE(allclose(engine::softmax(Tensor({2, 1, 2})),
+                         Tensor({2, 1, 2}, {0.5f, 0.5f, 0.5f, 0.5f})));
+}

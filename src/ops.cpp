@@ -14,4 +14,27 @@ namespace engine{
         }
         return out;
     }
+    Tensor softmax(const Tensor& x){
+        Tensor out = Tensor(x.shape());
+        size_t row_len = x.shape()[x.ndim() - 1];
+        size_t num_rows = x.numel() / row_len;
+        for (size_t r = 0; r < num_rows; r++){ // Have to do this for each row
+            size_t start = r * row_len;
+            float sum = 0.0;
+            float max = x.data()[start];
+            for(size_t i = 0; i < row_len; i++){ //find max
+                if (x.data()[start+i] > max){
+                    max = x.data()[start+i];
+                }
+            }
+            for(size_t i = 0; i < row_len; i++){ //e^x calcultions
+                out.data()[start+i] = std::exp(x.data()[start+i] - max);
+                sum += out.data()[start+i];
+            }
+            for (size_t i = 0; i < row_len; i++){ // divide by sum all numbers
+                out.data()[start + i] /= sum;
+            }
+        }
+        return out;
+    }
 }
