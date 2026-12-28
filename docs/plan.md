@@ -4,8 +4,9 @@ _Written Dec 20, 2026. Update when a checkpoint is missed._
 
 ## Status
 _Updated Dec 28, 2026_
-- **Done:** Tensor, PyTorch reference harness, all ops including RoPE and attention, stories15M loader. 53/53 tests pass in both builds.
-- **Next:** the full forward pass (due Dec 28), then tokenizer and sampling (due Dec 31).
+- **Done:** the full stories15M forward pass. Logits match PyTorch in an automated test. 55/55 tests pass in both builds.
+- **On schedule:** this was the Dec 26–28 checkpoint.
+- **Next:** sampling and the generation loop, then the tokenizer (due Dec 31).
 
 **Open "why" questions (Kevin deferred these; answer before mock interview #1):**
 1. Why does softmax subtract the max, and why doesn't that change the answer?

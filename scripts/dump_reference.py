@@ -87,3 +87,40 @@ save("attn_out", attention(x, wq, wk, wv, wo, n_heads=2, n_kv_heads=2))
 save("attn_shared_wk", wk[:4])
 save("attn_shared_wv", wv[:4])
 save("attn_shared_out", attention(x, wq, wk[:4], wv[:4], wo, n_heads=4, n_kv_heads=2))
+
+
+# The whole model, using the real stories15M weights.
+def rms_norm(x, w):
+    return x / torch.sqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5) * w
+
+
+def forward(tokens, path):
+    dim, hidden, layers, heads, kv_heads, vocab, _ = np.fromfile(path, "<i4", 7).tolist()
+    floats, pos, size = np.fromfile(path, "<f4", offset=28), 0, dim // heads
+
+    def read(*shape):  # take the next tensor from the file
+        nonlocal pos
+        n = int(np.prod(shape))
+        pos += n
+        return torch.from_numpy(floats[pos - n:pos].copy()).reshape(shape)
+
+    emb = read(vocab, dim)
+    norm1, wq, wk = read(layers, dim), read(layers, heads * size, dim), read(layers, kv_heads * size, dim)
+    wv, wo, norm2 = read(layers, kv_heads * size, dim), read(layers, dim, heads * size), read(layers, dim)
+    w1, w2, w3 = read(layers, hidden, dim), read(layers, dim, hidden), read(layers, hidden, dim)
+    last_norm = read(dim)
+
+    x = emb[tokens]
+    for l in range(layers):
+        x = x + attention(rms_norm(x, norm1[l]), wq[l], wk[l], wv[l], wo[l], heads, kv_heads)
+        h = rms_norm(x, norm2[l])
+        x = x + linear(silu(linear(h, w1[l])) * linear(h, w3[l]), w2[l])
+    return linear(rms_norm(x, last_norm), emb)
+
+
+model = OUT.parent.parent / "models" / "stories15M.bin"
+if model.exists():
+    # These token numbers mean "<start> Once upon a time".
+    save("stories15M_logits", forward([1, 9038, 2501, 263, 931], model))
+else:
+    print("models/stories15M.bin not found, skipped the full model")

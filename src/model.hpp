@@ -21,4 +21,5 @@ namespace engine{
     };
     Config read_config(std::istream& in);
     Weights read_weights(std::istream& in, const Config& config);
+    Tensor forward(const std::vector<size_t>& tokens, const Config& config, const Weights& w);
 }

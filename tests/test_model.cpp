@@ -3,6 +3,7 @@
 // and write both functions in src/model.cpp.
 
 #include "model.hpp"
+#include "test_utils.hpp"
 
 #include <gtest/gtest.h>
 
@@ -131,4 +132,23 @@ TEST(Weights, ReadsStories15M) {
     std::streampos here = file.tellg();
     file.seekg(0, std::ios::end);
     EXPECT_EQ(file.tellg() - here, 2 * 256 * 24 * 4);
+}
+
+// ---------- forward pass ----------
+
+TEST(Forward, TokenOutOfRangeThrows) {
+    std::istringstream file = fake_weights(kTinyFloats);
+    engine::Weights w = engine::read_weights(file, kTiny);
+    EXPECT_EQ(engine::forward({0, 4}, kTiny, w).shape(), (std::vector<size_t>{2, 5}));
+    EXPECT_THROW(engine::forward({0, 5}, kTiny, w), std::out_of_range);  // vocab_size is 5
+}
+
+TEST(Forward, Stories15MLogitsMatchPyTorch) {
+    std::ifstream file(std::string(MODELS_DIR) + "/stories15M.bin", std::ios::binary);
+    if (!file) GTEST_SKIP() << "models/stories15M.bin is not downloaded";
+    engine::Config c = engine::read_config(file);
+    engine::Weights w = engine::read_weights(file, c);
+
+    engine::Tensor logits = engine::forward({1, 9038, 2501, 263, 931}, c, w);  // "Once upon a time"
+    EXPECT_TRUE(allclose(logits, load_reference("stories15M_logits"), 1e-4f, 1e-3f));
 }
