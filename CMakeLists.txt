@@ -20,6 +20,8 @@ endif()
 # ---- The engine itself (your code) ----
 add_library(engine_core
   src/tensor.cpp
+  src/ops.cpp
+  src/model.cpp
 )
 target_include_directories(engine_core PUBLIC src)
 # Strict warnings on YOUR code only. -Werror: a warning is a build failure.
@@ -37,9 +39,17 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 add_executable(engine_tests
   tests/test_tensor.cpp
+  tests/test_allclose.cpp
+  tests/test_ops.cpp
+  tests/test_model.cpp
+  tests/allclose.cpp
+  tests/load_reference.cpp
 )
 target_link_libraries(engine_tests PRIVATE engine_core GTest::gtest_main)
 target_compile_options(engine_tests PRIVATE -Wall -Wextra)
+target_compile_definitions(engine_tests PRIVATE
+  REFERENCE_DIR="${CMAKE_SOURCE_DIR}/tests/reference"
+  MODELS_DIR="${CMAKE_SOURCE_DIR}/models")
 
 include(GoogleTest)
 gtest_discover_tests(engine_tests)

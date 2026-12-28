@@ -3,10 +3,15 @@
 _Written Dec 20, 2026. Update when a checkpoint is missed._
 
 ## Status
-_Updated Dec 25, 2026_
-- **Task 1 (Tensor class): done.** 13/13 tests pass in the normal and ASan/UBSan builds.
-- **Task 2 (PyTorch reference harness + `allclose`): not started.** Next up.
-- **About 3 days behind:** both were due Dec 22, and the Dec 23–25 work (weights + first ops) hasn't started.
+_Updated Dec 28, 2026_
+- **Done:** the full stories15M forward pass. Logits match PyTorch in an automated test. 55/55 tests pass in both builds.
+- **On schedule:** this was the Dec 26–28 checkpoint.
+- **Next:** sampling and the generation loop, then the tokenizer (due Dec 31).
+
+**Open "why" questions (Kevin deferred these; answer before mock interview #1):**
+1. Why does softmax subtract the max, and why doesn't that change the answer?
+2. What does `eps` protect against in RMSNorm? Why is there one weight per column?
+3. In matmul, how far do you move in memory in A and in B as `p` goes up by 1? Which is slower to read, and why?
 
 ## Setup
 - **Machine:** Apple M5, 16 GB RAM, macOS → SIMD is **ARM NEON** (not AVX). Profiler is **Instruments** (no `perf` or valgrind on macOS).

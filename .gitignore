@@ -2,3 +2,5 @@ CLAUDE.md
 .DS_Store
 build*/
 .vscode/
+venv/
+models/
