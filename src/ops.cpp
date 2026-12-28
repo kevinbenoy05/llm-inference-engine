@@ -1,11 +1,23 @@
 #include "ops.hpp"
 #include <cmath>
 #include <stdexcept>
+#include <limits>
 
 namespace engine{
     namespace{
         float sigmoid(float x){
             return 1 / (1 + std::exp(-1 * x));
+        }
+        Tensor take_cols(const Tensor& x, size_t start, size_t count){
+            size_t row_len = x.shape()[x.ndim() - 1];
+            size_t num_rows = x.numel() / row_len;
+            Tensor out = Tensor({num_rows, count});
+            for (size_t r = 0; r < num_rows; r++){
+                for (size_t c = 0; c < count; c ++){
+                    out.data()[r * count + c] = x.data()[r * row_len + start + c];
+                }
+            }
+            return out;
         }
     }
     Tensor silu(const Tensor& x){
@@ -125,5 +137,38 @@ namespace engine{
             }
         }
         return out;
+    }
+    Tensor attention(const Tensor& x, const Tensor& wq, const Tensor& wk, const Tensor& wv, const Tensor& wo, size_t n_heads, size_t n_kv_heads){
+        Tensor q = linear(x, wq);
+        Tensor k = linear(x, wk);
+        Tensor v = linear(x, wv);
+        size_t seq_len = x.shape()[0]; // # tokens, one per row
+        size_t head_size = x.shape()[1] / n_heads; // #numbers each head gets
+        Tensor all = Tensor({seq_len, n_heads * head_size});
+        for (size_t h = 0; h < n_heads; h++){
+            size_t g = h / (n_heads/n_kv_heads) ; // which k and v head uses
+            Tensor qh = rope(take_cols(q, h * head_size, head_size));
+            Tensor kh = rope(take_cols(k, g * head_size, head_size));
+            Tensor vh = take_cols(v, g * head_size, head_size);
+            Tensor scores = linear(qh, kh);
+            size_t row_len = scores.shape()[scores.ndim() - 1];
+            for(size_t r = 0; r < scores.shape()[0]; r++){
+                for (size_t c = 0; c < row_len; c++){
+                    if (c > r){
+                        scores.data()[r * row_len + c] = - std::numeric_limits<float>::infinity();
+                    }
+                    else{
+                        scores.data()[r * row_len + c] /= std::sqrt(static_cast<float>(head_size));
+                    }
+                }
+            }
+            Tensor result = matmul(softmax(scores), vh);
+            for (size_t r = 0; r < seq_len; r++){
+                for (size_t c = 0; c < head_size; c++){
+                    all.data()[r * (n_heads * head_size) + h * head_size + c] = result.data()[r * head_size + c];
+                }
+            }
+        }
+        return linear(all, wo);
     }
 }

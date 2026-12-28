@@ -3,11 +3,9 @@
 _Written Dec 20, 2026. Update when a checkpoint is missed._
 
 ## Status
-_Updated Dec 26, 2026_
-- **Tasks 1 and 2 (Tensor, PyTorch reference harness + `allclose`): done.**
-- **Ops (SiLU, softmax, RMSNorm, matmul): code done.** 36/36 tests pass in both builds.
-- **Next:** load the stories15M weights, then RoPE and attention.
-- **Behind:** the weights were due Dec 25.
+_Updated Dec 28, 2026_
+- **Done:** Tensor, PyTorch reference harness, all ops including RoPE and attention, stories15M loader. 53/53 tests pass in both builds.
+- **Next:** the full forward pass (due Dec 28), then tokenizer and sampling (due Dec 31).
 
 **Open "why" questions (Kevin deferred these; answer before mock interview #1):**
 1. Why does softmax subtract the max, and why doesn't that change the answer?

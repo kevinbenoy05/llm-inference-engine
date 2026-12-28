@@ -55,3 +55,35 @@ angles = torch.outer(torch.arange(seq_len).float(), freqs)
 pairs = torch.view_as_complex(x.reshape(seq_len, -1, 2))
 rotated = pairs * torch.polar(torch.ones_like(angles), angles)
 save("rope_out", torch.view_as_real(rotated).reshape(seq_len, head_size))
+
+
+# Attention. x is {3 tokens, 8 numbers}. Uses PyTorch's own attention function.
+def rope(t):  # t is {heads, seq_len, head_size}
+    n, size = t.shape[1], t.shape[2]
+    angles = torch.outer(torch.arange(n).float(), 1.0 / 10000 ** (torch.arange(0, size, 2).float() / size))
+    c = torch.view_as_complex(t.reshape(t.shape[0], n, -1, 2)) * torch.polar(torch.ones_like(angles), angles)
+    return torch.view_as_real(c).reshape(t.shape)
+
+
+def attention(x, wq, wk, wv, wo, n_heads, n_kv_heads):
+    seq_len, dim = x.shape
+    split = lambda t, n: t.reshape(seq_len, n, dim // n_heads).transpose(0, 1)
+    q, k, v = split(linear(x, wq), n_heads), split(linear(x, wk), n_kv_heads), split(linear(x, wv), n_kv_heads)
+    q, k = rope(q), rope(k)
+    k, v = (t.repeat_interleave(n_heads // n_kv_heads, dim=0) for t in (k, v))  # share k and v
+    out = torch.nn.functional.scaled_dot_product_attention(q, k, v, is_causal=True)
+    return linear(out.transpose(0, 1).reshape(seq_len, dim), wo)
+
+
+wq, wo = torch.randn(8, 8), torch.randn(8, 8)
+wk, wv = torch.randn(8, 8), torch.randn(8, 8)
+save("attn_wq", wq)
+save("attn_wk", wk)
+save("attn_wv", wv)
+save("attn_wo", wo)
+save("attn_out", attention(x, wq, wk, wv, wo, n_heads=2, n_kv_heads=2))
+
+# Same again with 4 heads sharing 2 sets of k and v, like SmolLM2 does.
+save("attn_shared_wk", wk[:4])
+save("attn_shared_wv", wv[:4])
+save("attn_shared_out", attention(x, wq, wk[:4], wv[:4], wo, n_heads=4, n_kv_heads=2))

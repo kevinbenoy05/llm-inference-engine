@@ -9,4 +9,5 @@ namespace engine{
         Tensor linear(const Tensor& x, const Tensor& w);
         Tensor feed_forward(const Tensor& x, const Tensor& w1, const Tensor& w2, const Tensor& w3);
         Tensor rope(const Tensor& x);
+        Tensor attention(const Tensor& x, const Tensor& wq, const Tensor& wk, const Tensor& wv, const Tensor& wo, size_t n_heads, size_t n_kv_heads);
 }

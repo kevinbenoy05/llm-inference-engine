@@ -150,3 +150,35 @@ TEST(RoPE, BadShapesThrow) {
     EXPECT_THROW(engine::rope(Tensor({4})), std::invalid_argument);
     EXPECT_THROW(engine::rope(Tensor({2, 3})), std::invalid_argument);  // odd row length
 }
+
+// ---------- attention ----------
+
+TEST(Attention, MatchesPyTorch) {
+    Tensor out = engine::attention(load_reference("x"), load_reference("attn_wq"),
+                                   load_reference("attn_wk"), load_reference("attn_wv"),
+                                   load_reference("attn_wo"), 2, 2);
+    EXPECT_TRUE(allclose(out, load_reference("attn_out"), 1e-4f, 1e-5f));
+}
+
+TEST(Attention, SharedKeysAndValuesMatchPyTorch) {
+    // 4 heads, but only 2 sets of keys and values: heads 0-1 share one, heads 2-3 the other.
+    Tensor out = engine::attention(load_reference("x"), load_reference("attn_wq"),
+                                   load_reference("attn_shared_wk"), load_reference("attn_shared_wv"),
+                                   load_reference("attn_wo"), 4, 2);
+    EXPECT_TRUE(allclose(out, load_reference("attn_shared_out"), 1e-4f, 1e-5f));
+}
+
+TEST(Attention, TokensCannotSeeTheFuture) {
+    // Changing the last token must not change the output for the tokens before it.
+    Tensor x = load_reference("x");
+    Tensor wq = load_reference("attn_wq"), wk = load_reference("attn_wk");
+    Tensor wv = load_reference("attn_wv"), wo = load_reference("attn_wo");
+    Tensor before = engine::attention(x, wq, wk, wv, wo, 2, 2);
+    for (size_t col = 0; col < 8; ++col) x.at({2, col}) += 5.0f;
+    Tensor after = engine::attention(x, wq, wk, wv, wo, 2, 2);
+    for (size_t col = 0; col < 8; ++col) {
+        EXPECT_EQ(before.at({0, col}), after.at({0, col}));
+        EXPECT_EQ(before.at({1, col}), after.at({1, col}));
+        EXPECT_NE(before.at({2, col}), after.at({2, col}));
+    }
+}
