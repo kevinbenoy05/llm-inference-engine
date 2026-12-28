@@ -78,4 +78,52 @@ namespace engine{
         }
         return out;
     }
+    Tensor linear(const Tensor& x, const Tensor& w){ //Run x through w -> row matrix multuplcation
+        if (x.ndim() != 2 || w.ndim() != 2){
+            throw std::invalid_argument("Incorrect dimensions.");
+        }
+        if (x.shape()[1] != w.shape()[1]){
+            throw std::invalid_argument("Cannot multiply matrices due to shape.");
+        }
+        Tensor out = Tensor({x.shape()[0], w.shape()[0]});
+
+        for (size_t i = 0; i<x.shape()[0]; i++){ // # Rows in A
+            for (size_t j=0; j<w.shape()[0]; j++){ // # Cols in B
+                float sum = 0;
+                for (size_t p = 0; p < w.shape()[1]; p++){ // # Col length in B
+                    sum += x.data()[i * x.strides()[0] + p * x.strides()[1]] * w.data()[j * w.strides()[0] + p * w.strides()[1]];
+                }
+                out.data()[i * out.strides()[0] + j * out.strides()[1]] = sum;
+            }
+        }
+        return out;
+    }
+    Tensor feed_forward(const Tensor& x, const Tensor& w1, const Tensor& w2, const Tensor& w3){
+        Tensor a = silu(linear(x, w1));
+        Tensor b = linear(x, w3);
+        for (size_t i = 0; i < a.numel(); i++){
+            a.data()[i] *= b.data()[i];
+        }
+        return linear(a, w2);
+    }
+    Tensor rope(const Tensor& x){
+        if (x.ndim() != 2 or x.shape()[1] % 2 != 0){
+            throw std::invalid_argument("Shape is incorrect");
+        }
+        Tensor out = Tensor(x.shape());
+        size_t head_size = x.shape()[1];
+        for (size_t pos = 0; pos < x.shape()[0]; pos++) {
+            for (size_t i = 0; i < x.shape()[1]; i += 2) {
+                float angle = static_cast<float>(pos) / std::pow(10000.0f, static_cast<float>(i) / static_cast<float>(head_size));
+                size_t slot = pos * x.strides()[0] + i; // Where pair starts
+                float a = x.data()[slot];
+                float b = x.data()[slot + 1];
+                float c = std::cos(angle);
+                float s = std::sin(angle);
+                out.data()[slot] = a * c - b * s;
+                out.data()[slot + 1] = a * s + b * c;
+            }
+        }
+        return out;
+    }
 }

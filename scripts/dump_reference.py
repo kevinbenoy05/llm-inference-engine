@@ -37,3 +37,21 @@ save("silu_out", torch.nn.functional.silu(x))
 w = torch.randn(8)
 save("rmsnorm_weight", w)
 save("rmsnorm_out", x / torch.sqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5) * w)
+
+# Linear: weights are stored as {output size, input size}, like in the model file.
+w1, w2, w3 = torch.randn(12, 8), torch.randn(8, 12), torch.randn(12, 8)
+save("ffn_w1", w1)
+save("ffn_w2", w2)
+save("ffn_w3", w3)
+linear, silu = torch.nn.functional.linear, torch.nn.functional.silu
+save("linear_out", linear(x, w1))
+save("ffn_out", linear(silu(linear(x, w1)) * linear(x, w3), w2))
+
+# RoPE, written the way Meta's Llama code does it: each pair of numbers becomes one
+# complex number, and multiplying by e^(i * angle) rotates it.
+seq_len, head_size = x.shape
+freqs = 1.0 / 10000 ** (torch.arange(0, head_size, 2).float() / head_size)
+angles = torch.outer(torch.arange(seq_len).float(), freqs)
+pairs = torch.view_as_complex(x.reshape(seq_len, -1, 2))
+rotated = pairs * torch.polar(torch.ones_like(angles), angles)
+save("rope_out", torch.view_as_real(rotated).reshape(seq_len, head_size))

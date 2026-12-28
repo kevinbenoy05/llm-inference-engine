@@ -106,3 +106,47 @@ TEST(MatMul, BadShapesThrow) {
     EXPECT_THROW(engine::matmul(Tensor({2, 3}), Tensor({3})), std::invalid_argument);
     EXPECT_THROW(engine::matmul(Tensor({2, 3}), Tensor({1, 3, 2})), std::invalid_argument);
 }
+
+// ---------- linear (weights stored as {output size, input size}) ----------
+
+TEST(Linear, SmallExampleByHand) {
+    Tensor x({1, 2}, {1, 2});
+    Tensor w({3, 2}, {1, 0, 0, 1, 3, 4});  // 2 numbers in, 3 numbers out
+    EXPECT_TRUE(allclose(engine::linear(x, w), Tensor({1, 3}, {1, 2, 11})));
+}
+
+TEST(Linear, MatchesPyTorch) {
+    Tensor out = engine::linear(load_reference("x"), load_reference("ffn_w1"));
+    EXPECT_TRUE(allclose(out, load_reference("linear_out")));
+}
+
+TEST(Linear, BadShapesThrow) {
+    EXPECT_THROW(engine::linear(Tensor({2, 3}), Tensor({3, 2})), std::invalid_argument);
+    EXPECT_THROW(engine::linear(Tensor({3}), Tensor({2, 3})), std::invalid_argument);
+}
+
+// ---------- feed-forward layer ----------
+
+TEST(FeedForward, MatchesPyTorch) {
+    Tensor out = engine::feed_forward(load_reference("x"), load_reference("ffn_w1"),
+                                      load_reference("ffn_w2"), load_reference("ffn_w3"));
+    EXPECT_TRUE(allclose(out, load_reference("ffn_out")));
+}
+
+// ---------- RoPE ----------
+
+TEST(RoPE, MatchesPyTorch) {
+    EXPECT_TRUE(allclose(engine::rope(load_reference("x")), load_reference("rope_out")));
+}
+
+TEST(RoPE, SmallExampleByHand) {
+    // Position 0 does not rotate. Position 1 rotates by 1 radian, then by 0.01.
+    Tensor x({2, 4}, {1, 2, 3, 4, 1, 0, 1, 0});
+    Tensor expected({2, 4}, {1, 2, 3, 4, 0.540302f, 0.841471f, 0.99995f, 0.00999983f});
+    EXPECT_TRUE(allclose(engine::rope(x), expected));
+}
+
+TEST(RoPE, BadShapesThrow) {
+    EXPECT_THROW(engine::rope(Tensor({4})), std::invalid_argument);
+    EXPECT_THROW(engine::rope(Tensor({2, 3})), std::invalid_argument);  // odd row length
+}
