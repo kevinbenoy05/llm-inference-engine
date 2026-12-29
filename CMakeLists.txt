@@ -23,10 +23,15 @@ add_library(engine_core
   src/ops.cpp
   src/model.cpp
   src/sampler.cpp
+  src/generate.cpp
 )
 target_include_directories(engine_core PUBLIC src)
 # Strict warnings on YOUR code only. -Werror: a warning is a build failure.
 target_compile_options(engine_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+
+# ---- Demo: prints a story as it is generated ----
+add_executable(story_demo tools/story_demo.cpp)
+target_link_libraries(story_demo PRIVATE engine_core)
 
 # ---- Tests (GoogleTest, downloaded automatically on first configure) ----
 include(FetchContent)
@@ -44,6 +49,7 @@ add_executable(engine_tests
   tests/test_ops.cpp
   tests/test_model.cpp
   tests/test_sampler.cpp
+  tests/test_generate.cpp
   tests/allclose.cpp
   tests/load_reference.cpp
 )

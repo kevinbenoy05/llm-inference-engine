@@ -4,14 +4,16 @@ _Written Dec 20, 2026. Update when a checkpoint is missed._
 
 ## Status
 _Updated Dec 28, 2026_
-- **Done:** the full stories15M forward pass. Logits match PyTorch in an automated test. 55/55 tests pass in both builds.
-- **On schedule:** this was the Dec 26–28 checkpoint.
-- **Next:** sampling and the generation loop, then the tokenizer (due Dec 31).
+- **Done:** the full stories15M forward pass, greedy sampling and the generation loop. Logits and the first 5 generated tokens match PyTorch in automated tests. 67/67 tests pass in both builds.
+- **Slightly ahead:** greedy sampling and generation were part of the Dec 29–31 block.
+- **Next:** the tokenizer, then temperature and top-p sampling (due Dec 31).
 
 **Open "why" questions (Kevin deferred these; answer before mock interview #1):**
 1. Why does softmax subtract the max, and why doesn't that change the answer?
 2. What does `eps` protect against in RMSNorm? Why is there one weight per column?
 3. In matmul, how far do you move in memory in A and in B as `p` goes up by 1? Which is slower to read, and why?
+4. Why must `generate` take `tokens` by value and not by `const&`? (Cheap to copy is only half of it.)
+5. Why don't old tokens' keys and values change when a new token is added?
 
 ## Setup
 - **Machine:** Apple M5, 16 GB RAM, macOS → SIMD is **ARM NEON** (not AVX). Profiler is **Instruments** (no `perf` or valgrind on macOS).

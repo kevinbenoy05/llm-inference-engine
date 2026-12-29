@@ -34,3 +34,28 @@ For shape `{2, 3}`, `at({0, 3})` lands on slot 3, which is a real float but the 
 
 **5. Why did copy and move work without me writing any code?**
 Rule of Zero: the compiler generates them field by field, and `std::vector` manages its own memory. (review) With a raw `float*`, the copy would be shallow: both tensors point to the same memory, and it gets freed twice.
+
+## 12/28: Greedy sampling and the generation loop (67/67 tests, ASan/UBSan clean)
+
+_Written by Claude from my answers during the session, at my request. Lines marked (review) are ones I missed at first._
+
+**1. What does `sample_greedy` do?**
+`forward` returns one row of scores per token. Greedy takes the last row and returns the position of the biggest score, which is the next token's ID. The last row starts at `(shape[0] - 1) * shape[1]`.
+
+**2. The bug I hit.**
+I returned the slot in the whole buffer instead of the position within the last row, so I had to subtract `start`. The one-row tests missed it because `start` is 0 when there is only one row. (review)
+
+**3. What if the first score is `NaN`?**
+It returns 0. Every `>` comparison with `NaN` is false, so the best position never moves from where it started. (review)
+
+**4. Greedy: good and bad?**
+It's deterministic: the same prompt gives the same output, so it's easy to test against PyTorch. But the text gets repetitive, and it's the same story every time.
+
+**5. Why count `added` instead of using `tokens.size() < n_new`?**
+`tokens` already holds the prompt, so its size could reach `n_new` before anything is added.
+
+**6. Why pass `tokens` by value?**
+It's cheap to copy, and `generate` calls `push_back` on it, which `const&` wouldn't allow. (review)
+
+**7. What does a KV cache save?**
+Without one, every step runs all the old tokens again: a 3-token prompt plus 4 new tokens is 3+4+5+6 = 18. With one it's 3+1+1+1 = 6. It costs more memory. It's safe because a token only looks backward, so old keys and values never change. (review)
