@@ -22,6 +22,7 @@ add_library(engine_core
   src/tensor.cpp
   src/ops.cpp
   src/model.cpp
+  src/sampler.cpp
 )
 target_include_directories(engine_core PUBLIC src)
 # Strict warnings on YOUR code only. -Werror: a warning is a build failure.
@@ -42,6 +43,7 @@ add_executable(engine_tests
   tests/test_allclose.cpp
   tests/test_ops.cpp
   tests/test_model.cpp
+  tests/test_sampler.cpp
   tests/allclose.cpp
   tests/load_reference.cpp
 )
