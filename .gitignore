@@ -4,3 +4,4 @@ build*/
 .vscode/
 venv/
 models/
+docs/study-tokenizer-sampling.md

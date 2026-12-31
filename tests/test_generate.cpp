@@ -1,5 +1,5 @@
 // Acceptance tests for the generation loop.
-// Your job: declare generate in src/generate.hpp and write it in src/generate.cpp.
+// generate is declared in src/generate.hpp and written in src/generate.cpp.
 //
 //   std::vector<size_t> generate(std::vector<size_t> tokens, size_t n_new,
 //                                const Config& config, const Weights& w);
@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <fstream>
+#include <random>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -59,4 +60,22 @@ TEST(Generate, MatchesPyTorchOnStories15M) {
     // "Once upon a time", then the 5 tokens PyTorch picks with greedy sampling.
     EXPECT_EQ(engine::generate({1, 9038, 2501, 263, 931}, 5, c, w),
               (Tokens{1, 9038, 2501, 263, 931, 29892, 727, 471, 263, 2217}));
+}
+
+TEST(Generate, TemperatureZeroMatchesGreedy) {
+    std::mt19937 rng(1);
+    EXPECT_EQ(engine::generate({3, 1}, 6, kTiny, tiny_weights(), 0.0f, 1.0f, rng),
+              engine::generate({3, 1}, 6, kTiny, tiny_weights()));
+}
+
+TEST(Generate, SeedControlsTheStory) {
+    auto run = [](unsigned seed) {
+        std::mt19937 rng(seed);
+        return engine::generate({3, 1}, 6, kTiny, tiny_weights(), 1.0f, 1.0f, rng);
+    };
+    EXPECT_EQ(run(7), run(7));
+    // Different seeds should not all give the same tokens.
+    bool any_different = false;
+    for (unsigned seed = 0; seed < 20; ++seed) any_different = any_different || run(seed) != run(7);
+    EXPECT_TRUE(any_different);
 }

@@ -3,10 +3,11 @@
 _Written Dec 20, 2026. Update when a checkpoint is missed._
 
 ## Status
-_Updated Dec 28, 2026_
-- **Done:** the full stories15M forward pass, greedy sampling and the generation loop. Logits and the first 5 generated tokens match PyTorch in automated tests. 67/67 tests pass in both builds.
-- **Slightly ahead:** greedy sampling and generation were part of the Dec 29–31 block.
-- **Next:** the tokenizer, then temperature and top-p sampling (due Dec 31).
+_Updated Dec 31, 2026_
+- **Done:** the full stories15M forward pass, greedy sampling and the generation loop. Logits and the first 5 generated tokens match PyTorch in automated tests. 96/96 tests pass in both builds.
+- **Written by Claude, Kevin still has to study and explain:** the tokenizer, temperature and top-p sampling, and connecting them to `generate` and the demo.
+- **On schedule:** the Dec 31 checkpoint is met.
+- **Next:** the Jan 1–15 block (cleanup, sanitizer pass, memory hierarchy reading, GPU-access email).
 
 **Open "why" questions (Kevin deferred these; answer before mock interview #1):**
 1. Why does softmax subtract the max, and why doesn't that change the answer?
