@@ -24,6 +24,7 @@ add_library(engine_core
   src/model.cpp
   src/sampler.cpp
   src/generate.cpp
+  src/tokenizer.cpp
 )
 target_include_directories(engine_core PUBLIC src)
 # Strict warnings on YOUR code only. -Werror: a warning is a build failure.
@@ -50,6 +51,7 @@ add_executable(engine_tests
   tests/test_model.cpp
   tests/test_sampler.cpp
   tests/test_generate.cpp
+  tests/test_tokenizer.cpp
   tests/allclose.cpp
   tests/load_reference.cpp
 )
